@@ -20,7 +20,8 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 14; dump >/dev/null; snap 1_home_light
 tapby "EditText"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; sleep 4; snap 2_search_results
 for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "zzqx"; adb shell input keyevent 66; snap 3_search_empty
-for i in 1 2 3 4; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12; snap 4_home_again
+for i in 1 2 3 4; do adb shell input keyevent 67; done; adb shell input text "carbonara"; adb shell input keyevent 66; sleep 5; snap 4_long_titles
+for i in 1 2 3 4 5 6 7 8 9; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12
 tapby " · "; snap 5_details_light
 tapby "Save meal"; sleep 1; tapby "Add all to list"; sleep 1; snap 6_added_light
 adb shell input keyevent 4; sleep 2
