@@ -22,6 +22,7 @@ class _HomeState extends State<HomePage> {
   List<Meal> meals = [];
   bool loading = true;
   bool searching = false;
+  bool failed = false; // the meal service did not answer
   int _searchId = 0;
   Timer? _debounce;
   String category = 'All';
@@ -51,14 +52,17 @@ class _HomeState extends State<HomePage> {
     setState(() {
       loading = true;
       searching = false;
+      failed = false;
       meals = [];
       category = 'All';
     });
     var tries = 0;
+    var answered = false;
     while (mounted && id == _searchId && meals.length < 10 && tries < 30) {
       tries++;
       final v = await HttpRequestPage().getFoodData();
       if (!mounted || id != _searchId) return;
+      if (v != null) answered = true;
       final list = v?.meals;
       if (list != null &&
           list.isNotEmpty &&
@@ -70,7 +74,12 @@ class _HomeState extends State<HomePage> {
         });
       }
     }
-    if (mounted && id == _searchId) setState(() => loading = false);
+    if (mounted && id == _searchId) {
+      setState(() {
+        loading = false;
+        failed = !answered;
+      });
+    }
   }
 
   Future<void> _search(String q) async {
@@ -80,6 +89,7 @@ class _HomeState extends State<HomePage> {
     setState(() {
       loading = true;
       searching = true;
+      failed = false;
       meals = [];
       category = 'All';
     });
@@ -87,6 +97,7 @@ class _HomeState extends State<HomePage> {
     if (!mounted || id != _searchId) return;
     setState(() {
       meals = (v?.meals ?? <Meal>[]).where(_ok).toList();
+      failed = v == null;
       loading = false;
     });
   }
@@ -184,14 +195,19 @@ class _HomeState extends State<HomePage> {
           ? ListView(children: [
               SizedBox(
                   height: 320,
-                  child: EmptyState(
-                      icon: Icons.search_off_rounded,
-                      title: 'No meals found',
-                      hint:
-                          'Try another word, or check your connection and pull down to refresh.'))
+                  child: failed
+                      ? const EmptyState(
+                          icon: Icons.cloud_off_rounded,
+                          title: "Can't reach the meal service",
+                          hint:
+                              'Check your connection, then pull down to try again. Saved meals still work offline.')
+                      : const EmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: 'No meals found',
+                          hint: 'Try another word or a shorter one.'))
             ])
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
               itemCount: shown.length,
               itemBuilder: (context, i) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
