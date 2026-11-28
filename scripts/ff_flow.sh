@@ -28,11 +28,7 @@ tapby "Save meal"; sleep 1; tapby "Add all to list"; sleep 1; snap 6_added_light
 adb shell input keyevent 4; sleep 2
 tapby "List"; snap 7_list_light
 tapby "Home"; sleep 1
-command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
-adb shell "screenrecord --time-limit 6 /sdcard/r.mp4" & RP=$!
-sleep 1; tapby "Switch to dark"; wait $RP
-adb pull /sdcard/r.mp4 shots/r.mp4 >/dev/null 2>&1
-mkdir -p shots/rv; ffmpeg -loglevel error -y -i shots/r.mp4 -vf "fps=8,scale=216:-1" shots/rv/rv_%02d.png; echo "REVEAL_FRAMES=$(ls shots/rv | wc -l)"
+tapby "Switch to dark"; sleep 2
 snap 8_home_dark
 tapby " · "; snap 9_details_dark
 adb shell input keyevent 4; sleep 2
@@ -46,4 +42,3 @@ adb shell cmd connectivity airplane-mode disable
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
 for f in $(ls shots/flow_*.png | sort); do ffmpeg -loglevel error -y -i "$f" -vf scale=720:-1 "${f%.png}_s.png"; echo "B64_BEGIN ${f%.png}_s.png"; base64 -w0 "${f%.png}_s.png"; echo; echo "B64_END $f"; done
-for f in $(ls shots/rv/*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
