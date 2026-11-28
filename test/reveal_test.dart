@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:foodfinder/src/app.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:foodfinder/src/domain/NaviController.dart';
+import 'package:foodfinder/src/presentation/Cubits/theme_bloc/theme_bloc.dart';
 import 'package:foodfinder/src/config/themes/pal.dart';
 import 'package:foodfinder/src/presentation/Modules/Theme/theme_reveal.dart';
 import 'package:foodfinder/src/presentation/Shared/ad_banner.dart';
@@ -32,7 +34,19 @@ void main() {
       (t) async {
     SharedPreferences.setMockInitialValues({});
     AdBanner.enabled = false;
-    await t.pumpWidget(const MyApp());
+    // Same wiring as MyApp without AdaptiveTheme, which needs a platform plugin in tests.
+    await t.pumpWidget(BlocProvider(
+      create: (_) => ThemeBloc(),
+      child: BlocBuilder<ThemeBloc, ThemeState>(
+        builder: (context, state) => MaterialApp(
+          theme: state.themeData,
+          themeAnimationDuration: Duration.zero,
+          builder: (context, child) => RepaintBoundary(
+              key: ThemeReveal.boundaryKey, child: child ?? const SizedBox()),
+          home: const NavigationController(),
+        ),
+      ),
+    ));
     await t.pump(const Duration(milliseconds: 300));
     final size = t.view.physicalSize / t.view.devicePixelRatio;
     final near = Offset(size.width - 6, 140);
