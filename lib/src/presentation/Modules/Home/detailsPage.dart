@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../config/themes/pal.dart';
 import '../../../data/local/stores.dart';
@@ -24,7 +25,11 @@ class DetailsPage extends StatelessWidget {
         .join(' · ');
     final method = (meal.strInstructions ?? '').trim();
     final video = (meal.strYoutube ?? '').trim();
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light),
+      child: Scaffold(
       body: Stack(children: [
         ListView(padding: EdgeInsets.zero, children: [
           SizedBox(
@@ -129,6 +134,24 @@ class DetailsPage extends StatelessWidget {
             ),
           ),
         ]),
+        // Dark fade under the status bar so its icons stay readable on any photo.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.of(context).padding.top + 72,
+          child: const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x99000000), Color(0x00000000)],
+                ),
+              ),
+            ),
+          ),
+        ),
         Positioned(
           top: MediaQuery.of(context).padding.top + 8,
           left: 16,
@@ -157,6 +180,6 @@ class DetailsPage extends StatelessWidget {
           ),
         ),
       ]),
-    );
+    ));
   }
 }
