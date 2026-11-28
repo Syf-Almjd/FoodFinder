@@ -3,7 +3,7 @@ name: Android build check
 on:
   workflow_dispatch:
   push:
-    branches: [fix/play-target-api-36]
+    branches: [fix/play-target-api-36, feature/search-shopping-list]
 jobs:
   build:
     runs-on: ubuntu-latest
