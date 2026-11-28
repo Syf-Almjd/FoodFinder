@@ -1,15 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
-import 'package:foodfinder/src/presentation/Modules/Favourite/FavouritesPage.dart';
 
-import '../../../config/utils/managers/app_assets.dart';
+import '../../../config/themes/pal.dart';
 import '../../../data/Remote/RemoteHttpRequest.dart';
 import '../../../domain/models/FoodModel.dart';
-import '../../Shared/Components.dart';
-import '../Theme/ThemeButton.dart';
-import 'Builders/FoodICard.dart';
+import '../../Shared/ui.dart';
+import '../Theme/theme_reveal.dart';
+import 'detailsPage.dart';
 
 class HomePage extends StatefulWidget {
   final bool isWeb;
@@ -21,216 +19,221 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomeState extends State<HomePage> {
-  List<FoodModel> foodModels = [];
-  bool isLoaded = false;
-  Timer? _debounce;
+  List<Meal> meals = [];
+  bool loading = true;
   bool searching = false;
   int _searchId = 0;
+  Timer? _debounce;
+  String category = 'All';
+  final TextEditingController _ctl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    getData();
-  }
-
-  /// Waits for a short pause in typing before calling the API.
-  void onSearchChanged(String value) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () => searchData(value));
-  }
-
-  searchData(String foodname) async {
-    if (!mounted) return;
-    final term = foodname.trim();
-    final id = ++_searchId;
-    setState(() {
-      isLoaded = false;
-      foodModels.clear();
-      searching = term.isNotEmpty;
-    });
-    final value = await HttpRequestPage().searchFoodData(term);
-    // A newer search started while this one was loading: drop this answer.
-    if (!mounted || id != _searchId) return;
-    setState(() {
-      if (value != null) {
-        // One FoodModel per meal, so every match gets its own card.
-        for (final m in value.meals ?? <Meal>[]) {
-          foodModels.add(FoodModel(meals: [m]));
-        }
-      }
-      // Show the list (empty if nothing matched or the request failed) instead of a spinner forever.
-      isLoaded = true;
-    });
-  }
-
-  getData() async {
-    if (!mounted) return;
-    await HttpRequestPage().getFoodData().then((value) {
-      if (value != null) {
-        // Random top-up answers must not mix into search results.
-        if (!mounted || searching) return;
-        setState(() {
-          foodModels.add(value);
-          isLoaded = true;
-        });
-      }
-    });
+    _loadRandom();
   }
 
   @override
-  Future<void> dispose() async {
+  void dispose() {
     _debounce?.cancel();
+    _ctl.dispose();
     super.dispose();
+  }
+
+  /// Same rules as before: no Pork, and names of 15 letters or fewer.
+  bool _ok(Meal m) =>
+      m.strCategory != 'Pork' &&
+      (m.strMeal ?? '').isNotEmpty &&
+      m.strMeal!.length <= 15;
+
+  Future<void> _loadRandom() async {
+    final id = ++_searchId;
+    setState(() {
+      loading = true;
+      searching = false;
+      meals = [];
+      category = 'All';
+    });
+    var tries = 0;
+    while (mounted && id == _searchId && meals.length < 10 && tries < 30) {
+      tries++;
+      final v = await HttpRequestPage().getFoodData();
+      if (!mounted || id != _searchId) return;
+      final list = v?.meals;
+      if (list != null &&
+          list.isNotEmpty &&
+          _ok(list[0]) &&
+          !meals.any((e) => e.idMeal == list[0].idMeal)) {
+        setState(() {
+          meals = [...meals, list[0]];
+          loading = false;
+        });
+      }
+    }
+    if (mounted && id == _searchId) setState(() => loading = false);
+  }
+
+  Future<void> _search(String q) async {
+    final term = q.trim();
+    if (term.isEmpty) return _loadRandom();
+    final id = ++_searchId;
+    setState(() {
+      loading = true;
+      searching = true;
+      meals = [];
+      category = 'All';
+    });
+    final v = await HttpRequestPage().searchFoodData(term);
+    if (!mounted || id != _searchId) return;
+    setState(() {
+      meals = (v?.meals ?? <Meal>[]).where(_ok).toList();
+      loading = false;
+    });
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () => _search(value));
+  }
+
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 18) return 'Good afternoon';
+    return 'Good evening';
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 40.0, bottom: 5, top: 30),
-          child: Row(
-            children: <Widget>[
-              const Text('Hey',
-                  style:
-                      TextStyle(fontWeight: FontWeight.bold, fontSize: 25.0)),
-              const SizedBox(width: 7.0),
-              Text('Foodie!',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryColor,
-                      fontSize: 25.0)),
-              const Expanded(child: SizedBox()),
-              const SizedBox(
-                height: 25.0,
-                width: 25.0,
-              ),
-              if (widget.isWeb) getFavPage(),
-              getCube(2, context),
-              const ThemeHeader(),
-              const SizedBox(
-                width: 20,
-              )
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.only(left: 25.0, right: 25.0),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
-          height: getHeight(5, context),
-          width: getWidth(90, context),
-          child: Image.asset(AppAssets.assetsHomeAnimation),
-        ),
-        if (widget.isWeb) getCube(2, context),
-        Container(
-          padding: const EdgeInsets.only(left: 25.0, right: 25.0),
-          width: double.infinity,
-          alignment: Alignment.centerLeft,
-          height: 60.0,
-          child: TextField(
-            onChanged: onSearchChanged,
-            onSubmitted: (value) {
-              _debounce?.cancel();
-              searchData(value);
-            },
-            keyboardType: TextInputType.text,
-            decoration: InputDecoration(
-                prefixIcon: const Icon(
-                  Icons.search,
-                ),
-                hintText: "Search...",
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: AppColors.primaryColor),
-                )),
-          ),
-        ),
-        const SizedBox(
-          height: 15,
-        ),
-        Container(
-            height: MediaQuery.of(context).size.height - 185.0,
-            decoration: BoxDecoration(
-              color: Theme.of(context).hoverColor,
-              border: Border.all(color: AppColors.secondaryColor),
-              borderRadius:
-                  const BorderRadius.only(topLeft: Radius.circular(60.0)),
+    final p = Pal.of(context);
+    final cats = <String>{
+      for (final m in meals)
+        if ((m.strCategory ?? '').isNotEmpty) m.strCategory!
+    }.toList()
+      ..sort();
+    final shown = category == 'All'
+        ? meals
+        : meals.where((m) => m.strCategory == category).toList();
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                    child: ScreenTitle(
+                        kicker: _greeting(),
+                        first: 'What are we',
+                        second: 'cooking?')),
+                const ThemeToggle(),
+              ],
             ),
-            child: Visibility(
-              visible: isLoaded,
-              replacement: const Center(
-                child: CircularProgressIndicator(),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TextField(
+              controller: _ctl,
+              onChanged: _onChanged,
+              onSubmitted: (v) {
+                _debounce?.cancel();
+                _search(v);
+              },
+              textInputAction: TextInputAction.search,
+              style: TextStyle(fontSize: 16, color: p.text),
+              decoration: InputDecoration(
+                hintText: 'Search meals, ingredients',
+                prefixIcon: Icon(Icons.search_rounded, color: p.muted),
               ),
-              child: SizedBox(
-                  height: MediaQuery.of(context).size.height - 300.0,
-                  child: listData()),
-            ))
-      ],
-    );
-  }
-
-  Widget listData() {
-    return RefreshIndicator(
-      color: Colors.green,
-      onRefresh: () async {
-        searching = false;
-        foodModels.clear();
-        getData();
-        await Future.delayed(const Duration(seconds: 2));
-      },
-      child: ListView.builder(
-        padding: const EdgeInsets.only(left: 25.0, right: 20.0, top: 25.0),
-        physics: const BouncingScrollPhysics(),
-        itemCount: foodModels.length,
-        itemBuilder: (context, index) => getDataList(index),
+            ),
+          ),
+          if (cats.length > 1)
+            SizedBox(
+              height: 64,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                children: [
+                  for (final c in ['All', ...cats])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _Chip(
+                          label: c,
+                          selected: c == category,
+                          onTap: () => setState(() => category = c)),
+                    ),
+                ],
+              ),
+            )
+          else
+            const SizedBox(height: 12),
+          Expanded(child: _body(shown)),
+        ],
       ),
     );
   }
 
-  getDataList(index) {
-    if (index < foodModels.length) {
-      final meals = foodModels[index].meals;
-      if (meals != null &&
-          meals.isNotEmpty &&
-          meals[0].strCategory != 'Pork' &&
-          meals[0].strMeal!.length <= 15) {
-        if (!searching && foodModels.length < 20) {
-          getData();
-        }
-        return Padding(
-          padding: const EdgeInsets.only(left: 0.0, right: 0.0, top: 20.0),
-          child: FoodItemBuilder(
-            foodModel: meals[0],
-            index: index,
-          ),
-        );
-      }
-    }
-    // Return a placeholder widget or an empty container if data is missing.
-    return Container();
+  Widget _body(List<Meal> shown) {
+    if (loading && meals.isEmpty) return const SkeletonList();
+    return RefreshIndicator(
+      onRefresh: () => searching ? _search(_ctl.text) : _loadRandom(),
+      child: shown.isEmpty
+          ? ListView(children: [
+              SizedBox(
+                  height: 320,
+                  child: EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No meals found',
+                      hint:
+                          'Try another word, or check your connection and pull down to refresh.'))
+            ])
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              itemCount: shown.length,
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: MealTile(
+                  meal: shown[i],
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => DetailsPage(shown[i]))),
+                ),
+              ),
+            ),
+    );
   }
+}
 
-  getFavPage() {
-    return IconButton(
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(
-              builder: (context) => Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.transparent,
-                    leading: IconButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      icon: const Icon(Icons.arrow_back_ios_outlined),
-                    ),
-                  ),
-                  body: const FavouritesPage())));
-        },
-        icon: const Icon(
-          Icons.favorite_border,
-          color: Colors.red,
-        ));
+class _Chip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _Chip(
+      {required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Material(
+      color: selected ? p.accent : p.card,
+      shape: StadiumBorder(
+          side: BorderSide(color: selected ? p.accent : p.line)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? p.onAccent : p.text)),
+        ),
+      ),
+    );
   }
 }
