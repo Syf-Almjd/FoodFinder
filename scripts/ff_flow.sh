@@ -42,8 +42,8 @@ tapby "Saved"; snap 10_saved_dark
 tapby "List"; snap 11_list_dark
 adb shell cmd connectivity airplane-mode enable; sleep 4
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 22; dump >/dev/null
-tapby "Saved"; sleep 3; tapby "Saved"; sleep 3; snap 12_saved_offline
-tapby "Home"; sleep 25; snap 13_home_offline
+adb shell input tap $((W/2)) $((H*93/100)); sleep 3; snap 12_saved_offline
+adb shell input tap $((W*17/100)) $((H*93/100)); sleep 25; snap 13_home_offline
 adb shell cmd connectivity airplane-mode disable
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
