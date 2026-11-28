@@ -41,4 +41,4 @@ tapby "Home"; sleep 25; snap 13_home_offline
 adb shell cmd connectivity airplane-mode disable
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
-for f in $(ls shots/flow_*.png | sort); do ffmpeg -loglevel error -y -i "$f" -vf scale=720:-1 "${f%.png}_s.png"; echo "B64_BEGIN ${f%.png}_s.png"; base64 -w0 "${f%.png}_s.png"; echo; echo "B64_END $f"; done
+for f in $(ls shots/flow_[0-9]*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
