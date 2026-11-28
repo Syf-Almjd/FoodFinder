@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
 import 'package:foodfinder/src/presentation/Modules/Favourite/FavouritesPage.dart';
@@ -21,6 +23,9 @@ class HomePage extends StatefulWidget {
 class _HomeState extends State<HomePage> {
   List<FoodModel> foodModels = [];
   bool isLoaded = false;
+  Timer? _debounce;
+  bool searching = false;
+  int _searchId = 0;
 
   @override
   void initState() {
@@ -28,20 +33,33 @@ class _HomeState extends State<HomePage> {
     getData();
   }
 
-  searchData(foodname) async {
+  /// Waits for a short pause in typing before calling the API.
+  void onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () => searchData(value));
+  }
+
+  searchData(String foodname) async {
     if (!mounted) return;
+    final term = foodname.trim();
+    final id = ++_searchId;
     setState(() {
       isLoaded = false;
       foodModels.clear();
+      searching = term.isNotEmpty;
     });
-    await HttpRequestPage().searchFoodData(foodname).then((value) {
+    final value = await HttpRequestPage().searchFoodData(term);
+    // A newer search started while this one was loading: drop this answer.
+    if (!mounted || id != _searchId) return;
+    setState(() {
       if (value != null) {
-        if (!mounted) return;
-        setState(() {
-          foodModels.add(value);
-          isLoaded = true;
-        });
+        // One FoodModel per meal, so every match gets its own card.
+        for (final m in value.meals ?? <Meal>[]) {
+          foodModels.add(FoodModel(meals: [m]));
+        }
       }
+      // Show the list (empty if nothing matched or the request failed) instead of a spinner forever.
+      isLoaded = true;
     });
   }
 
@@ -49,7 +67,8 @@ class _HomeState extends State<HomePage> {
     if (!mounted) return;
     await HttpRequestPage().getFoodData().then((value) {
       if (value != null) {
-        if (!mounted) return;
+        // Random top-up answers must not mix into search results.
+        if (!mounted || searching) return;
         setState(() {
           foodModels.add(value);
           isLoaded = true;
@@ -60,12 +79,12 @@ class _HomeState extends State<HomePage> {
 
   @override
   Future<void> dispose() async {
+    _debounce?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    getData();
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
       children: [
@@ -110,12 +129,9 @@ class _HomeState extends State<HomePage> {
           alignment: Alignment.centerLeft,
           height: 60.0,
           child: TextField(
-            onChanged: (value) {
-              // print(value);
-              // Future.delayed(const Duration(seconds: 3));
-              searchData(value);
-            },
+            onChanged: onSearchChanged,
             onSubmitted: (value) {
+              _debounce?.cancel();
               searchData(value);
             },
             keyboardType: TextInputType.text,
@@ -159,6 +175,7 @@ class _HomeState extends State<HomePage> {
     return RefreshIndicator(
       color: Colors.green,
       onRefresh: () async {
+        searching = false;
         foodModels.clear();
         getData();
         await Future.delayed(const Duration(seconds: 2));
@@ -179,7 +196,7 @@ class _HomeState extends State<HomePage> {
           meals.isNotEmpty &&
           meals[0].strCategory != 'Pork' &&
           meals[0].strMeal!.length <= 15) {
-        if (foodModels.length < 20) {
+        if (!searching && foodModels.length < 20) {
           getData();
         }
         return Padding(
