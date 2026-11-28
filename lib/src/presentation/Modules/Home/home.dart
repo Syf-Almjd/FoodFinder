@@ -145,7 +145,7 @@ class _HomeState extends State<HomePage> {
               textInputAction: TextInputAction.search,
               style: TextStyle(fontSize: 16, color: p.text),
               decoration: InputDecoration(
-                hintText: 'Search meals, ingredients',
+                hintText: 'Search meals',
                 prefixIcon: Icon(Icons.search_rounded, color: p.muted),
               ),
             ),
