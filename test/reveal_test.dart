@@ -15,7 +15,7 @@ Future<Color> _px(WidgetTester t, int x, int y) async {
   final b = ThemeReveal.boundaryKey.currentContext!.findRenderObject()
       as RenderRepaintBoundary;
   final c = await t.runAsync(() async {
-    final img = await b.toImage();
+    final img = await b.toImage(pixelRatio: t.view.devicePixelRatio);
     final d = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
     final i = (y * img.width + x) * 4;
     final v = d!.buffer.asUint8List();
