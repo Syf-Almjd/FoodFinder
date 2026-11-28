@@ -1,21 +1,31 @@
 #!/bin/bash
-# FoodFinder UI flow via adb taps (screen 320x640). Search, open dish, favorite, Favorites tab. No ad taps.
+# FoodFinder UI flow on the emulator. Finds controls by their text through uiautomator, so a layout change does not break it.
+# Search, open a dish, add it to the list, open the list, switch to dark (with the reveal), open Saved. No ad taps.
 P=com.mjd.foodfinder; mkdir -p shots
-snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "STEP $1 focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | cut -c1-90) pid=$(adb shell pidof $P | tr -d '\r')"; adb shell cat /sdcard/u.xml | grep -o 'content-desc="[^"]\+"' | tr '\n' ' ' | cut -c1-400; echo; }
+dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
+# tapby <substring> : taps the first node whose text or content-desc contains the substring
+tapby(){ dump | python3 -c "
+import re,sys
+x=sys.stdin.read(); k=sys.argv[1]
+for n in re.findall(r'<node [^>]*>',x):
+    t=re.search(r'text=\"([^\"]*)\"',n); d=re.search(r'content-desc=\"([^\"]*)\"',n); b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',n)
+    s=(t.group(1) if t else '')+'|'+(d.group(1) if d else '')
+    if k in s and b:
+        a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1" | { read X Y; if [ -n "$X" ]; then adb shell input tap $X $Y; echo "TAP '$1' at $X,$Y"; else echo "NOT FOUND '$1'"; fi; }; }
+snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; echo "STEP $1 pid=$(adb shell pidof $P | tr -d '\r')"; dump | grep -o '\(text\|content-desc\)="[^"]\+"' | tr '\n' ' ' | cut -c1-500; echo; }
 adb logcat -c
 adb shell am force-stop $P
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 14; snap 1_home
-adb shell input tap 160 173; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; snap 2_search
-adb shell input tap 140 245; snap 3_details
-sleep 8
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-XY=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'Add to Favourite' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | python3 -c "import re,sys;m=re.findall(r'\d+',sys.stdin.read());print((int(m[0])+int(m[2]))//2,(int(m[1])+int(m[3]))//2) if len(m)==4 else print('')")
-echo "FAV_XY=$XY"
-[ -n "$XY" ] && adb shell input tap $XY
-snap 4_fav_added
-adb shell input keyevent 4; sleep 2; snap 5_back
-adb shell input tap 218 523; snap 6_favorites_tab
+sleep 14; snap 1_home_light
+tapby "Search meals"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; snap 2_search_light
+tapby " · "; snap 3_details_light
+tapby "Add all to list"; sleep 1; snap 4_added_light
+adb shell input keyevent 4; sleep 2
+tapby "List"; snap 5_list_light
+tapby "Switch to dark"; sleep 0.25; adb exec-out screencap -p > shots/flow_6_reveal_midway.png; snap 6_list_dark
+tapby "Home"; snap 7_home_dark
+tapby "Saved"; snap 8_saved_dark
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
-for f in $(ls shots/flow_[456]*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
+for f in $(ls shots/flow_*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
