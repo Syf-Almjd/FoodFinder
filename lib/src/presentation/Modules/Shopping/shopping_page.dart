@@ -39,7 +39,7 @@ class ShoppingPage extends StatelessWidget {
                         hint:
                             'Open a meal and tap "Add all to list" to collect its ingredients.')
                     : ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
                         children: [
                           for (final e in groups.entries) ...[
                             Padding(
