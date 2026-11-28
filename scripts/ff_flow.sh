@@ -16,8 +16,9 @@ for n in re.findall(r'<node [^>]*>',x):
 snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; echo "STEP $1 pid=$(adb shell pidof $P | tr -d '\r')"; dump | grep -o '\(text\|content-desc\)="[^"]\+"' | tr '\n' ' ' | cut -c1-500; echo; }
 adb logcat -c
 adb shell am force-stop $P
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 14; dump >/dev/null; snap 1_home_light
+adb shell input keyevent 3; sleep 5
+for t in 1 2 3 4; do adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; [ -n "$(adb shell pidof $P | tr -d '\r')" ] && break; done
+sleep 6; dump >/dev/null; snap 1_home_light
 tapby "EditText"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; sleep 4; snap 2_search_results
 for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "zzqx"; adb shell input keyevent 66; snap 3_search_empty
 for i in 1 2 3 4; do adb shell input keyevent 67; done; adb shell input text "carbonara"; adb shell input keyevent 66; sleep 5; snap 4_long_titles
