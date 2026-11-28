@@ -19,14 +19,20 @@ adb shell am force-stop $P
 adb shell input keyevent 3; sleep 5
 for t in 1 2 3 4; do adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; [ -n "$(adb shell pidof $P | tr -d '\r')" ] && break; done
 sleep 6; dump >/dev/null; snap 1_home_light
+SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}
+swp(){ adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 150; }
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do swp; done; sleep 2; snap 1b_home_scrolled
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; done; sleep 1
 tapby "EditText"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; sleep 4; snap 2_search_results
-for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "zzqx"; adb shell input keyevent 66; snap 3_search_empty
-for i in 1 2 3 4; do adb shell input keyevent 67; done; adb shell input text "carbonara"; adb shell input keyevent 66; sleep 5; snap 4_long_titles
-for i in 1 2 3 4 5 6 7 8 9; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12
+tapby "EditText"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "zzqx"; adb shell input keyevent 66; sleep 4; snap 3_search_empty
+tapby "EditText"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "chicken"; adb shell input keyevent 66; sleep 5; snap 4_long_titles
+for i in 1 2 3 4 5 6; do swp; done; sleep 2; snap 4b_results_end
+for i in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; done; tapby "EditText"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12
 tapby " · "; snap 5_details_light
 tapby "Save meal"; sleep 1; tapby "Add all to list"; sleep 1; snap 6_added_light
 adb shell input keyevent 4; sleep 2
 tapby "List"; snap 7_list_light
+for i in 1 2 3 4; do swp; done; sleep 2; snap 7b_list_end
 tapby "Home"; sleep 1
 tapby "Switch to dark"; sleep 2
 snap 8_home_dark
