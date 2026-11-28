@@ -3,7 +3,7 @@ name: Android build check
 on:
   workflow_dispatch:
   push:
-    branches: [fix/play-target-api-36]
+    branches: [fix/play-target-api-36, feature/search-shopping-list]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -71,7 +71,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          disable-animations: true
+          profile: pixel_5
+          disable-animations: false
           script: |
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             bash scripts/ff_flow.sh
