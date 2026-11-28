@@ -41,11 +41,9 @@ class _HomeState extends State<HomePage> {
     super.dispose();
   }
 
-  /// Same rules as before: no Pork, and names of 15 letters or fewer.
-  bool _ok(Meal m) =>
-      m.strCategory != 'Pork' &&
-      (m.strMeal ?? '').isNotEmpty &&
-      m.strMeal!.length <= 15;
+  /// No Pork (kept on purpose). The old 15-letter name limit is gone: it had no recorded reason and
+  /// it hid valid meals. The tiles now wrap long names to two lines.
+  bool _ok(Meal m) => m.strCategory != 'Pork' && (m.strMeal ?? '').isNotEmpty;
 
   Future<void> _loadRandom() async {
     final id = ++_searchId;
