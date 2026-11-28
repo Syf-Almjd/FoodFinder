@@ -29,7 +29,6 @@ class FavouritesPage extends StatelessWidget {
                   first: 'Saved',
                   second: 'meals'),
             ),
-            const AdBanner(),
             Expanded(
               child: meals.isEmpty
                   ? const EmptyState(
@@ -37,9 +36,10 @@ class FavouritesPage extends StatelessWidget {
                       title: 'Nothing saved yet',
                       hint: 'Tap the heart on a meal to keep it here.')
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                      itemCount: meals.length,
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+                      itemCount: meals.length + 1,
                       itemBuilder: (context, i) {
+                        if (i == meals.length) return const AdBanner();
                         final m = meals[i];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
