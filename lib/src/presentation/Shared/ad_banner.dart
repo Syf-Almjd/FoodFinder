@@ -15,23 +15,29 @@ class AdBanner extends StatefulWidget {
 
 class _AdBannerState extends State<AdBanner> {
   BannerAd? _ad;
+  bool _requested = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (!kIsWeb && AdBanner.enabled) {
-      BannerAd(
-        adUnitId: AdHelper.bannerAdUnitId,
-        request: const AdRequest(),
-        size: AdSize.banner,
-        listener: BannerAdListener(
-          onAdLoaded: (ad) {
-            if (mounted) setState(() => _ad = ad as BannerAd);
-          },
-          onAdFailedToLoad: (ad, err) => ad.dispose(),
-        ),
-      ).load();
-    }
+  /// Loads an anchored adaptive banner no wider than the space it is given,
+  /// so it is never clipped on a narrow screen.
+  Future<void> _load(double width) async {
+    final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        width.truncate());
+    if (!mounted) return;
+    BannerAd(
+      adUnitId: AdHelper.bannerAdUnitId,
+      request: const AdRequest(),
+      size: size ?? AdSize.banner,
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          if (mounted) {
+            setState(() => _ad = ad as BannerAd);
+          } else {
+            ad.dispose();
+          }
+        },
+        onAdFailedToLoad: (ad, err) => ad.dispose(),
+      ),
+    ).load();
   }
 
   @override
@@ -42,15 +48,21 @@ class _AdBannerState extends State<AdBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final ad = _ad;
-    if (ad == null) return const SizedBox.shrink();
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SizedBox(
-        width: ad.size.width.toDouble(),
-        height: ad.size.height.toDouble(),
-        child: AdWidget(ad: ad),
-      ),
-    );
+    return LayoutBuilder(builder: (context, c) {
+      if (!_requested && !kIsWeb && AdBanner.enabled && c.maxWidth.isFinite) {
+        _requested = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _load(c.maxWidth));
+      }
+      final ad = _ad;
+      if (ad == null) return const SizedBox.shrink();
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: ad.size.width.toDouble(),
+          height: ad.size.height.toDouble(),
+          child: AdWidget(ad: ad),
+        ),
+      );
+    });
   }
 }
