@@ -13,7 +13,7 @@ for n in re.findall(r'<node [^>]*>',x):
     if k in s and b:
         a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 " "$1" | { read X Y; if [ -n "$X" ]; then adb shell input tap $X $Y; echo "TAP '$1' at $X,$Y"; else echo "NOT FOUND '$1'"; fi; }; }
-snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; echo "STEP $1 pid=$(adb shell pidof $P | tr -d '\r')"; dump | grep -o '\(text\|content-desc\)="[^"]\+"' | tr '\n' ' ' | cut -c1-500; echo; }
+snap(){ sleep 3; echo "CLOCK $(adb shell date +%T | tr -d '\r') FOCUS $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | cut -c1-90)"; adb exec-out screencap -p > "shots/flow_$1.png"; echo "STEP $1 pid=$(adb shell pidof $P | tr -d '\r')"; dump | grep -o '\(text\|content-desc\)="[^"]\+"' | tr '\n' ' ' | cut -c1-500; echo; }
 adb logcat -c
 adb shell am force-stop $P
 adb shell input keyevent 3; sleep 5
