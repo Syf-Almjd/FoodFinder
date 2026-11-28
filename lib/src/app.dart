@@ -1,5 +1,6 @@
 import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foodfinder/src/config/utils/managers/app_constants.dart';
 import 'package:foodfinder/src/data/local/localData_cubit/local_data_cubit.dart';
@@ -33,9 +34,14 @@ class MyApp extends StatelessWidget {
               title: AppConstants.appTitle,
               theme: state.themeData,
               themeAnimationDuration: Duration.zero,
-              builder: (context, child) => RepaintBoundary(
-                  key: ThemeReveal.boundaryKey,
-                  child: child ?? const SizedBox.shrink()),
+              builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: (state.themeData.brightness == Brightness.dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(statusBarColor: Colors.transparent),
+                  child: RepaintBoundary(
+                      key: ThemeReveal.boundaryKey,
+                      child: child ?? const SizedBox.shrink())),
               home: const NavigationController(),
             ),
           );
