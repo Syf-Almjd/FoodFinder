@@ -17,15 +17,18 @@ snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; echo "STEP $1 
 adb logcat -c
 adb shell am force-stop $P
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 14; snap 1_home_light
+sleep 14; dump >/dev/null; snap 1_home_light
 tapby "Search meals"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; snap 2_search_light
 tapby " · "; snap 3_details_light
 tapby "Add all to list"; sleep 1; snap 4_added_light
 adb shell input keyevent 4; sleep 2
 tapby "List"; snap 5_list_light
-tapby "Switch to dark"; sleep 0.25; adb exec-out screencap -p > shots/flow_6_reveal_midway.png; snap 6_list_dark
-tapby "Home"; snap 7_home_dark
-tapby "Saved"; snap 8_saved_dark
+tapby "Home"; sleep 1
+tapby "Switch to dark"; sleep 0.25; adb exec-out screencap -p > shots/flow_6_reveal_midway.png; snap 6_home_dark
+tapby " · "; snap 7_details_dark
+adb shell input keyevent 4; sleep 2
+tapby "List"; snap 8_list_dark
+tapby "Saved"; snap 9_saved_dark
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
 for f in $(ls shots/flow_*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
