@@ -27,6 +27,7 @@ class _NavigationControllerState extends State<NavigationController> {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     return Scaffold(
+      extendBody: true,
       resizeToAvoidBottomInset: false,
       body: IndexedStack(index: _selected, children: const [
         HomePage(isWeb: false),
