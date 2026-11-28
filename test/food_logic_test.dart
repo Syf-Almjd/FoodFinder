@@ -19,7 +19,8 @@ void main() {
     expect(u.host, 'www.themealdb.com');
     expect(u.path, '/api/json/v1/1/search.php');
     expect(u.queryParameters['s'], 'mac & cheese');
-    expect(u.toString(), contains('mac%20%26%20cheese'));
+    expect(u.toString(), contains('%26'));
+    expect(Uri.parse(u.toString()).queryParameters['s'], 'mac & cheese');
   });
 
   test('all ingredient slots up to 20 are read, empty ones skipped', () {
