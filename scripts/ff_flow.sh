@@ -18,17 +18,30 @@ adb logcat -c
 adb shell am force-stop $P
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 14; dump >/dev/null; snap 1_home_light
-tapby "EditText"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; snap 2_search_light
-tapby " · "; snap 3_details_light
-tapby "Add all to list"; sleep 1; tapby "Save meal"; snap 4_added_light
+tapby "EditText"; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; sleep 4; snap 2_search_results
+for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "zzqx"; adb shell input keyevent 66; snap 3_search_empty
+for i in 1 2 3 4; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12; snap 4_home_again
+tapby " · "; snap 5_details_light
+tapby "Save meal"; sleep 1; tapby "Add all to list"; sleep 1; snap 6_added_light
 adb shell input keyevent 4; sleep 2
-tapby "List"; snap 5_list_light
+tapby "List"; snap 7_list_light
 tapby "Home"; sleep 1
-tapby "Switch to dark"; adb exec-out screencap -p > shots/flow_6_reveal_midway.png; adb exec-out screencap -p > shots/flow_6_reveal_b.png; snap 6_home_dark
-tapby " · "; snap 7_details_dark
+command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
+adb shell "screenrecord --time-limit 6 /sdcard/r.mp4" & RP=$!
+sleep 1; tapby "Switch to dark"; wait $RP
+adb pull /sdcard/r.mp4 shots/r.mp4 >/dev/null 2>&1
+mkdir -p shots/rv; ffmpeg -loglevel error -y -i shots/r.mp4 -vf "fps=8,scale=216:-1" shots/rv/rv_%02d.png; echo "REVEAL_FRAMES=$(ls shots/rv | wc -l)"
+snap 8_home_dark
+tapby " · "; snap 9_details_dark
 adb shell input keyevent 4; sleep 2
-tapby "List"; snap 8_list_dark
-tapby "Saved"; snap 9_saved_dark
+tapby "Saved"; snap 10_saved_dark
+tapby "List"; snap 11_list_dark
+adb shell cmd connectivity airplane-mode enable; sleep 4
+adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; dump >/dev/null
+tapby "Saved"; snap 12_saved_offline
+tapby "Home"; sleep 25; snap 13_home_offline
+adb shell cmd connectivity airplane-mode disable
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
-for f in $(ls shots/flow_*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
+for f in $(ls shots/flow_*.png | sort); do ffmpeg -loglevel error -y -i "$f" -vf scale=720:-1 "${f%.png}_s.png"; echo "B64_BEGIN ${f%.png}_s.png"; base64 -w0 "${f%.png}_s.png"; echo; echo "B64_END $f"; done
+for f in $(ls shots/rv/*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
