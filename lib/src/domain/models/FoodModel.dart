@@ -54,6 +54,9 @@ class Meal {
   dynamic strCreativeCommonsConfirmed;
   dynamic dateModified;
 
+  /// The untouched API map, so ingredients 7 to 20 are kept (and saved with favourites).
+  Map<String, dynamic> raw = {};
+
   Meal({
     this.idMeal,
     this.strMeal,
@@ -81,7 +84,7 @@ class Meal {
     this.dateModified,
   });
 
-  factory Meal.fromJson(Map<String, dynamic> json) => Meal(
+  factory Meal.fromJson(Map<String, dynamic> json) => (Meal(
         idMeal: json["idMeal"],
         strMeal: json["strMeal"],
         strCategory: json["strCategory"],
@@ -106,9 +109,14 @@ class Meal {
         strImageSource: json["strImageSource"],
         strCreativeCommonsConfirmed: json["strCreativeCommonsConfirmed"],
         dateModified: json["dateModified"],
-      );
+      ))
+        ..raw = Map<String, dynamic>.from(json);
+
+  /// Ingredient and measure pairs, 1 to 20, empty ones skipped.
+  List<MealIngredient> get ingredients => ingredientsFromMap(raw);
 
   Map<String, dynamic> toJson() => {
+        ...raw,
         "idMeal": idMeal,
         "strMeal": strMeal,
         "strCategory": strCategory,
@@ -134,4 +142,23 @@ class Meal {
         "strCreativeCommonsConfirmed": strCreativeCommonsConfirmed,
         "dateModified": dateModified,
       };
+}
+
+class MealIngredient {
+  final String name;
+  final String measure;
+
+  const MealIngredient(this.name, this.measure);
+}
+
+/// Reads strIngredient1..20 and strMeasure1..20 from a TheMealDB meal map.
+List<MealIngredient> ingredientsFromMap(Map<String, dynamic> map) {
+  final out = <MealIngredient>[];
+  for (var i = 1; i <= 20; i++) {
+    final name = (map['strIngredient$i'] ?? '').toString().trim();
+    if (name.isEmpty) continue;
+    final measure = (map['strMeasure$i'] ?? '').toString().trim();
+    out.add(MealIngredient(name, measure));
+  }
+  return out;
 }
