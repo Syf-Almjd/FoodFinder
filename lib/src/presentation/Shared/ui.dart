@@ -109,7 +109,7 @@ class MealTile extends StatelessWidget {
                           color: p.text)),
                   const SizedBox(height: 4),
                   Text(sub,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 14, color: p.muted)),
                 ],
