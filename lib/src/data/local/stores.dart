@@ -1,3 +1,4 @@
+import 'image_cache.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -43,6 +44,7 @@ class FavStore {
       } else {
         names.add(name);
         await p.setString(name, jsonEncode(m.toJson()));
+        MealImageCache.keep(m.strMealThumb);
       }
       await p.setStringList(AppConstants.favListNum, names);
     } catch (_) {}
