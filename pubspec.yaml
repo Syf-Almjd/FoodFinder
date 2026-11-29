@@ -26,6 +26,8 @@ dependencies:
   # Flutter Core
   http: ^1.1.0
   shared_preferences: ^2.2.2
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.1
 
   # Onboarding
   introduction_screen: ^3.1.12
