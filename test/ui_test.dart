@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foodfinder/src/data/local/image_cache.dart';
 import 'package:foodfinder/src/config/themes/pal.dart';
 import 'package:foodfinder/src/config/themes/theme_manager.dart';
 import 'package:foodfinder/src/data/local/stores.dart';
@@ -21,6 +22,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AdBanner.enabled = false;
+    MealImageCache.enabled = false;
     ShoppingStore.items.value = [];
     FavStore.meals.value = [];
   });
