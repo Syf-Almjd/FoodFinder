@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:foodfinder/src/data/local/image_cache.dart';
 import 'package:foodfinder/src/domain/NaviController.dart';
 import 'package:foodfinder/src/presentation/Cubits/theme_bloc/theme_bloc.dart';
 import 'package:foodfinder/src/config/themes/pal.dart';
@@ -34,6 +35,7 @@ void main() {
       (t) async {
     SharedPreferences.setMockInitialValues({});
     AdBanner.enabled = false;
+    MealImageCache.enabled = false;
     // Same wiring as MyApp without AdaptiveTheme, which needs a platform plugin in tests.
     await t.pumpWidget(BlocProvider(
       create: (_) => ThemeBloc(),
