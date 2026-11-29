@@ -1,6 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/themes/pal.dart';
+import '../../data/local/image_cache.dart';
 import '../../data/local/stores.dart';
 import '../../domain/models/FoodModel.dart';
 
@@ -60,12 +62,23 @@ class MealImage extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: (u == null || u.isEmpty)
           ? ph()
-          : Image.network(u,
-              width: width,
-              height: height,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => ph(),
-              loadingBuilder: (c, child, prog) => prog == null ? child : ph()),
+          : (MealImageCache.enabled
+              ? CachedNetworkImage(
+                  imageUrl: u,
+                  cacheManager: MealImageCache.manager,
+                  width: width,
+                  height: height,
+                  fit: BoxFit.cover,
+                  fadeInDuration: const Duration(milliseconds: 150),
+                  placeholder: (_, __) => ph(),
+                  errorWidget: (_, __, ___) => ph())
+              : Image.network(u,
+                  width: width,
+                  height: height,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => ph(),
+                  loadingBuilder: (c, child, prog) =>
+                      prog == null ? child : ph())),
     );
   }
 }
