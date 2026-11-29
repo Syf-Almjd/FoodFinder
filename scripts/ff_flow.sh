@@ -43,6 +43,9 @@ tapby "List"; snap 11_list_dark
 adb shell cmd connectivity airplane-mode enable; sleep 4
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 22; dump >/dev/null
 adb shell input tap $((W/2)) $((H*93/100)); sleep 3; snap 12_saved_offline
+adb shell input tap $((W/2)) $((H*30/100)); sleep 4; snap 12b_saved_details_offline
+swp; swp; sleep 2; snap 12c_saved_recipe_offline
+adb shell input keyevent 4; sleep 2
 adb shell input tap $((W*17/100)) $((H*93/100)); sleep 25; snap 13_home_offline
 adb shell cmd connectivity airplane-mode disable
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
