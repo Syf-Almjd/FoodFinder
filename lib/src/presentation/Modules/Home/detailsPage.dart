@@ -8,7 +8,7 @@ import '../../Shared/Components.dart';
 import '../../Shared/ad_banner.dart';
 import '../../Shared/ui.dart';
 
-class DetailsPage extends StatelessWidget {
+class DetailsPage extends StatefulWidget {
   final Meal meal;
 
   const DetailsPage(this.meal, {super.key, this.index = 0});
@@ -17,21 +17,54 @@ class DetailsPage extends StatelessWidget {
   final int index;
 
   @override
+  State<DetailsPage> createState() => _DetailsPageState();
+}
+
+class _DetailsPageState extends State<DetailsPage> {
+  final _scroll = ScrollController();
+
+  /// 0 while the photo is under the top controls, 1 once the text has scrolled up to them.
+  final _bar = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final t = ((_scroll.offset - 170) / 70).clamp(0.0, 1.0);
+      if (t != _bar.value) _bar.value = t;
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _bar.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final meal = widget.meal;
     final p = Pal.of(context);
+    final top = MediaQuery.of(context).padding.top;
     final ing = meal.ingredients;
     final sub = [meal.strArea, meal.strCategory]
         .where((e) => e != null && e.isNotEmpty)
         .join(' · ');
     final method = (meal.strInstructions ?? '').trim();
     final video = (meal.strYoutube ?? '').trim();
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ValueListenableBuilder<double>(
+      valueListenable: _bar,
+      builder: (context, t, _) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light),
+          statusBarIconBrightness: (t > 0.5 && !isDark)
+              ? Brightness.dark
+              : Brightness.light),
       child: Scaffold(
       body: Stack(children: [
-        ListView(padding: EdgeInsets.zero, children: [
+        ListView(controller: _scroll, padding: EdgeInsets.zero, children: [
           SizedBox(
               height: 300,
               width: double.infinity,
@@ -139,21 +172,53 @@ class DetailsPage extends StatelessWidget {
           top: 0,
           left: 0,
           right: 0,
-          height: MediaQuery.of(context).padding.top + 72,
-          child: const IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x99000000), Color(0x00000000)],
+          height: top + 72,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 1 - t,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x99000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Solid bar once the text scrolls up, so it never runs under the controls.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + 64,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: t,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: p.bg,
+                    border: Border(bottom: BorderSide(color: p.line))),
+                child: Padding(
+                  padding: EdgeInsets.only(top: top, left: 72, right: 72),
+                  child: Center(
+                    child: Text(meal.strMeal ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: p.text)),
+                  ),
                 ),
               ),
             ),
           ),
         ),
         Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
+          top: top + 8,
           left: 16,
           right: 16,
           child: Row(
@@ -180,6 +245,6 @@ class DetailsPage extends StatelessWidget {
           ),
         ),
       ]),
-    ));
+    )));
   }
 }
