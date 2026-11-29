@@ -29,6 +29,8 @@ tapby "EditText"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1
 for i in 1 2 3 4 5 6; do swp; done; sleep 2; snap 4b_results_end
 for i in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; done; tapby "EditText"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 67; done; adb shell input keyevent 66; sleep 12
 tapby " · "; snap 5_details_light
+swp; swp; sleep 2; snap 5b_details_scrolled_light
+for i in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; done; sleep 1
 tapby "Save meal"; sleep 1; tapby "Add all to list"; sleep 1; snap 6_added_light
 adb shell input keyevent 4; sleep 2
 tapby "List"; snap 7_list_light
@@ -37,6 +39,7 @@ tapby "Home"; sleep 1
 tapby "Switch to dark"; sleep 2
 snap 8_home_dark
 tapby " · "; snap 9_details_dark
+swp; swp; sleep 2; snap 9b_details_scrolled_dark
 adb shell input keyevent 4; sleep 2
 tapby "Saved"; snap 10_saved_dark
 tapby "List"; snap 11_list_dark
