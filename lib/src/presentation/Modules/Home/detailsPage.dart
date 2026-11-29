@@ -189,6 +189,7 @@ class _DetailsPageState extends State<DetailsPage> {
           ),
         ),
         // Solid bar once the text scrolls up, so it never runs under the controls.
+        if (t > 0)
         Positioned(
           top: 0,
           left: 0,
