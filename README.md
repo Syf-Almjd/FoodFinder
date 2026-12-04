@@ -43,13 +43,13 @@ FoodFinder is available on [Google Play](https://play.google.com/store/apps/deta
 
 ### Screenshots
 
-| Screenshot 1                                    | Screenshot 2                                    | Screenshot 3                                    |
-|-------------------------------------------------|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 1](assets/screenshots/image1.jpeg) | ![Screenshot 2](assets/screenshots/image2.jpeg) | ![Screenshot 3](assets/screenshots/image3.jpeg) |
+| Home | Search | Dish details |
+|---|---|---|
+| <img src="assets/screenshots/6-home-light.jpeg" width="220"> | <img src="assets/screenshots/7-search-light.jpeg" width="220"> | <img src="assets/screenshots/8-details-light.jpeg" width="220"> |
 
-| Screenshot 4                                    | Screenshot 5                                    |
-|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 4](assets/screenshots/image4.jpeg) | ![Screenshot 5](assets/screenshots/image5.jpeg) |
+| Home (dark) | Favourites (dark) |
+|---|---|
+| <img src="assets/screenshots/9-home-dark.jpeg" width="220"> | <img src="assets/screenshots/10-favourites-dark.jpeg" width="220"> |
 
 
 ## Contributing
@@ -63,4 +63,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Acknowledgments
 
 - Special thanks to [contributors](https://github.com/Syf-Almjd/foodfinder/graphs/contributors) who have helped make FoodFinder better!
-
