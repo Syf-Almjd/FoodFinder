@@ -1,207 +1,272 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
 import 'package:foodfinder/src/presentation/Modules/Favourite/FavouritesPage.dart';
 
-import '../../../config/utils/managers/app_assets.dart';
 import '../../../data/Remote/RemoteHttpRequest.dart';
 import '../../../domain/models/FoodModel.dart';
-import '../../Shared/Components.dart';
 import '../Theme/ThemeButton.dart';
 import 'Builders/FoodICard.dart';
 
 class HomePage extends StatefulWidget {
   final bool isWeb;
 
-  const HomePage({super.key, required this.isWeb});
+  /// Optional API for tests; defaults to the real meal API.
+  final HttpRequestPage? api;
+
+  const HomePage({super.key, required this.isWeb, this.api});
 
   @override
   State<HomePage> createState() => _HomeState();
 }
 
+enum _Status { loading, ready, error }
+
 class _HomeState extends State<HomePage> {
-  List<FoodModel> foodModels = [];
-  bool isLoaded = false;
+  static const _debounce = Duration(milliseconds: 400);
+  static const _feedSize = 10;
+
+  late final HttpRequestPage _api = widget.api ?? HttpRequestPage();
+  final TextEditingController _controller = TextEditingController();
+
+  List<Meal> _feed = [];
+  List<Meal> _results = [];
+  String _query = '';
+  _Status _status = _Status.loading;
+  String _error = '';
+  Timer? _timer;
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    getData();
-  }
-
-  searchData(foodname) async {
-    if (!mounted) return;
-    setState(() {
-      isLoaded = false;
-      foodModels.clear();
-    });
-    await HttpRequestPage().searchFoodData(foodname).then((value) {
-      if (value != null) {
-        if (!mounted) return;
-        setState(() {
-          foodModels.add(value);
-          isLoaded = true;
-        });
-      }
-    });
-  }
-
-  getData() async {
-    if (!mounted) return;
-    await HttpRequestPage().getFoodData().then((value) {
-      if (value != null) {
-        if (!mounted) return;
-        setState(() {
-          foodModels.add(value);
-          isLoaded = true;
-        });
-      }
-    });
+    _load();
   }
 
   @override
-  Future<void> dispose() async {
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    getData();
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 40.0, bottom: 5, top: 30),
-          child: Row(
-            children: <Widget>[
-              const Text('Hey',
-                  style:
-                      TextStyle(fontWeight: FontWeight.bold, fontSize: 25.0)),
-              const SizedBox(width: 7.0),
-              Text('Foodie!',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryColor,
-                      fontSize: 25.0)),
-              const Expanded(child: SizedBox()),
-              const SizedBox(
-                height: 25.0,
-                width: 25.0,
-              ),
-              if (widget.isWeb) getFavPage(),
-              getCube(2, context),
-              const ThemeHeader(),
-              const SizedBox(
-                width: 20,
-              )
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.only(left: 25.0, right: 25.0),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
-          height: getHeight(5, context),
-          width: getWidth(90, context),
-          child: Image.asset(AppAssets.assetsHomeAnimation),
-        ),
-        if (widget.isWeb) getCube(2, context),
-        Container(
-          padding: const EdgeInsets.only(left: 25.0, right: 25.0),
-          width: double.infinity,
-          alignment: Alignment.centerLeft,
-          height: 60.0,
-          child: TextField(
-            onChanged: (value) {
-              // print(value);
-              // Future.delayed(const Duration(seconds: 3));
-              searchData(value);
-            },
-            onSubmitted: (value) {
-              searchData(value);
-            },
-            keyboardType: TextInputType.text,
-            decoration: InputDecoration(
-                prefixIcon: const Icon(
-                  Icons.search,
-                ),
-                hintText: "Search...",
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: AppColors.primaryColor),
-                )),
-          ),
-        ),
-        const SizedBox(
-          height: 15,
-        ),
-        Container(
-            height: MediaQuery.of(context).size.height - 185.0,
-            decoration: BoxDecoration(
-              color: Theme.of(context).hoverColor,
-              border: Border.all(color: AppColors.secondaryColor),
-              borderRadius:
-                  const BorderRadius.only(topLeft: Radius.circular(60.0)),
-            ),
-            child: Visibility(
-              visible: isLoaded,
-              replacement: const Center(
-                child: CircularProgressIndicator(),
-              ),
-              child: SizedBox(
-                  height: MediaQuery.of(context).size.height - 300.0,
-                  child: listData()),
-            ))
-      ],
-    );
+  // Pork dishes are hidden, as before.
+  List<Meal> _visible(List<Meal> meals) =>
+      meals.where((m) => m.strCategory != 'Pork').toList();
+
+  /// Loads either the search results for the current query, or a fresh feed
+  /// of ten dishes. Runs once per call, never from build().
+  Future<void> _load() async {
+    final id = ++_requestId;
+    final query = _query;
+    setState(() => _status = _Status.loading);
+    try {
+      final meals = query.isEmpty
+          ? await _api.fetchRandomMeals(count: _feedSize)
+          : await _api.searchMeals(query);
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        if (query.isEmpty) {
+          _feed = _visible(meals);
+        } else {
+          _results = _visible(meals);
+        }
+        _status = _Status.ready;
+      });
+    } catch (e) {
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _error = e.toString();
+        _status = _Status.error;
+      });
+    }
   }
 
-  Widget listData() {
-    return RefreshIndicator(
-      color: Colors.green,
-      onRefresh: () async {
-        foodModels.clear();
-        getData();
-        await Future.delayed(const Duration(seconds: 2));
-      },
-      child: ListView.builder(
-        padding: const EdgeInsets.only(left: 25.0, right: 20.0, top: 25.0),
-        physics: const BouncingScrollPhysics(),
-        itemCount: foodModels.length,
-        itemBuilder: (context, index) => getDataList(index),
+  void _onChanged(String value) {
+    _timer?.cancel();
+    setState(() {}); // refresh the clear button
+    _timer = Timer(_debounce, () => _applyQuery(value));
+  }
+
+  void _applyQuery(String value) {
+    _timer?.cancel();
+    final query = value.trim();
+    if (query == _query) return;
+    _query = query;
+    if (query.isEmpty && _feed.isNotEmpty) {
+      _requestId++;
+      setState(() => _status = _Status.ready);
+    } else {
+      _load();
+    }
+  }
+
+  void _clear() {
+    _controller.clear();
+    _applyQuery('');
+    setState(() {});
+  }
+
+  List<Meal> get _shown => _query.isEmpty ? _feed : _results;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _header(context),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: TextField(
+              controller: _controller,
+              onChanged: _onChanged,
+              onSubmitted: _applyQuery,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _controller.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clear,
+                      ),
+                hintText: 'Search dishes',
+              ),
+            ),
+          ),
+          Expanded(child: _body(scheme)),
+        ],
       ),
     );
   }
 
-  getDataList(index) {
-    if (index < foodModels.length) {
-      final meals = foodModels[index].meals;
-      if (meals != null &&
-          meals.isNotEmpty &&
-          meals[0].strCategory != 'Pork' &&
-          meals[0].strMeal!.length <= 15) {
-        if (foodModels.length < 20) {
-          getData();
-        }
-        return Padding(
-          padding: const EdgeInsets.only(left: 0.0, right: 0.0, top: 20.0),
-          child: FoodItemBuilder(
-            foodModel: meals[0],
-            index: index,
+  Widget _header(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 8, 0),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  const TextSpan(children: [
+                    TextSpan(text: 'Hey '),
+                    TextSpan(
+                        text: 'Foodie!',
+                        style: TextStyle(color: AppColors.brand)),
+                  ]),
+                  style: text.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'What are we cooking today?',
+                  style:
+                      text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
-        );
-      }
-    }
-    // Return a placeholder widget or an empty container if data is missing.
-    return Container();
+          if (widget.isWeb) getFavPage(),
+          const ThemeHeader(),
+        ],
+      ),
+    );
   }
 
-  getFavPage() {
+  Widget _body(ColorScheme scheme) {
+    switch (_status) {
+      case _Status.loading:
+        return const Center(child: CircularProgressIndicator());
+      case _Status.error:
+        return _message(
+          icon: Icons.wifi_off_rounded,
+          title: 'Something went wrong',
+          detail: _error,
+          action: FilledButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Retry'),
+          ),
+        );
+      case _Status.ready:
+        final meals = _shown;
+        if (meals.isEmpty) {
+          return _message(
+            icon: Icons.search_off_rounded,
+            title: 'No dishes found',
+            detail: _query.isEmpty
+                ? 'Pull down to try again.'
+                : 'Nothing matches "$_query".',
+            action: _query.isEmpty
+                ? null
+                : TextButton(
+                    onPressed: _clear, child: const Text('Clear search')),
+          );
+        }
+        return RefreshIndicator(
+          color: scheme.primary,
+          onRefresh: _load,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            itemCount: meals.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => FoodItemBuilder(
+              foodModel: meals[index],
+              index: index,
+            ),
+          ),
+        );
+    }
+  }
+
+  Widget _message({
+    required IconData icon,
+    required String title,
+    required String detail,
+    Widget? action,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    // Scrollable so pull to refresh still works on the empty state.
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 64),
+        children: [
+          Icon(icon, size: 56, color: scheme.onSurfaceVariant),
+          const SizedBox(height: 16),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(detail,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          if (action != null) ...[
+            const SizedBox(height: 20),
+            Center(child: action),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget getFavPage() {
     return IconButton(
         onPressed: () {
           Navigator.of(context).push(MaterialPageRoute(
               builder: (context) => Scaffold(
                   appBar: AppBar(
-                    backgroundColor: Colors.transparent,
                     leading: IconButton(
                       onPressed: () {
                         Navigator.of(context).pop();
@@ -209,11 +274,11 @@ class _HomeState extends State<HomePage> {
                       icon: const Icon(Icons.arrow_back_ios_outlined),
                     ),
                   ),
-                  body: const FavouritesPage())));
+                  body: FavouritesPage())));
         },
         icon: const Icon(
-          Icons.favorite_border,
-          color: Colors.red,
+          Icons.favorite_border_rounded,
+          color: AppColors.brand,
         ));
   }
 }
