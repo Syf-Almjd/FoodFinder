@@ -33,6 +33,8 @@ class MyApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               title: AppConstants.appTitle,
               theme: state.themeData,
+              themeAnimationDuration: const Duration(milliseconds: 450),
+              themeAnimationCurve: Curves.easeInOut,
               home: getHomePlatform(),
             ),
           );
