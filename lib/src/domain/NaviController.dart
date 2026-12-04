@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
 import 'package:foodfinder/src/presentation/Modules/Favourite/FavouritesPage.dart';
 
 import '../presentation/Modules/Home/home.dart';
@@ -13,44 +12,46 @@ class NavigationController extends StatefulWidget {
 
 class _NavigationControllerState extends State<NavigationController> {
   int _selectedIndex = 0;
+  int _favouritesVisit = 0;
 
-  static final List<Widget> _widgetOptions = <Widget>[
-    const HomePage(
-      isWeb: false,
-    ),
-    const FavouritesPage(),
-  ];
+  // Home stays alive so switching tabs does not reload the feed. Favourites
+  // is rebuilt on every visit so it shows what was saved in the meantime.
+  static const Widget _home = HomePage(isWeb: false);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: Center(
-        child: _widgetOptions.elementAt(_selectedIndex),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        elevation: 0.0,
-        unselectedItemColor: AppColors.black,
-        selectedItemColor: AppColors.primaryColor,
-        enableFeedback: true,
-        backgroundColor: Colors.transparent,
-        iconSize: 22,
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_outlined),
-            label: 'Favorites',
-          ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _home,
+          if (_selectedIndex == 1)
+            FavouritesPage(key: ValueKey(_favouritesVisit))
+          else
+            const SizedBox.shrink(),
         ],
-        currentIndex: _selectedIndex,
-        onTap: (int index) async {
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (int index) {
           setState(() {
+            if (index == 1 && _selectedIndex != 1) _favouritesVisit++;
             _selectedIndex = index;
           });
         },
+        destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border_rounded),
+            selectedIcon: Icon(Icons.favorite_rounded),
+            label: 'Favorites',
+          ),
+        ],
       ),
     );
   }
