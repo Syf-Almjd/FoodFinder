@@ -5,13 +5,16 @@ import 'package:foodfinder/src/data/local/localData_cubit/local_data_cubit.dart'
 import 'package:foodfinder/src/presentation/Shared/Components.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import '../../../config/utils/styles/app_colors.dart';
 import '../../../domain/models/FoodModel.dart';
 import '../../Ads/ad_helper.dart';
 import '../Home/Builders/FoodICard.dart';
 
 class FavouritesPage extends StatefulWidget {
-  const FavouritesPage({super.key});
+  /// Banner ads only run on Android and iOS; pass false to turn them off.
+  final bool showAds;
+
+  FavouritesPage({super.key, bool? showAds})
+      : showAds = showAds ?? AdHelper.supported;
 
   @override
   State<FavouritesPage> createState() => _FavouritesPageState();
@@ -26,24 +29,23 @@ class _FavouritesPageState extends State<FavouritesPage> {
   void initState() {
     super.initState();
     getLocalData();
-    if (!kIsWeb) {
-      getAd();
-    }
+    if (widget.showAds) getAd();
   }
 
   @override
   void dispose() {
-    super.dispose();
     _bannerAd?.dispose();
+    super.dispose();
   }
 
-  getAd() {
+  void getAd() {
     BannerAd(
       adUnitId: AdHelper.bannerAdUnitId,
       request: const AdRequest(),
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          if (!mounted) return;
           setState(() {
             _bannerAd = ad as BannerAd;
           });
@@ -55,70 +57,112 @@ class _FavouritesPageState extends State<FavouritesPage> {
     ).load();
   }
 
-  getLocalData() async {
-    var items = await LocalDataCubit.get(context)
-        .getSharedDataList(AppConstants.favListNum);
-    for (var element in items) {
-      meals.add(Meal.fromJson(
-          await LocalDataCubit.get(context).getSharedMap(element.toString())));
+  Future<void> getLocalData() async {
+    final cubit = LocalDataCubit.get(context);
+    final items = await cubit.getSharedDataList(AppConstants.favListNum);
+    final loaded = <Meal>[];
+    for (final element in items) {
+      try {
+        loaded.add(Meal.fromJson(await cubit.getSharedMap(element.toString())));
+      } catch (_) {
+        // Skip entries that can no longer be read.
+      }
     }
-    if (context.mounted) {
-      setState(() {
-        meals = meals;
-        isLoaded = true;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      meals = loaded;
+      isLoaded = true;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(40),
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Favorites',
+                    style: text.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text('Swipe left to remove a dish',
+                    style: text.bodyMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Expanded(child: _body(scheme, text)),
+          if (_bannerAd != null && widget.showAds) adWidget(),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(ColorScheme scheme, TextTheme text) {
+    if (!isLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (meals.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (_bannerAd != null && !kIsWeb) adWidget(),
-              getCube(1, context),
-              Text(
-                "Favorites",
-                style: TextStyle(
-                    color: Theme.of(context).textTheme.titleLarge?.color,
-                    fontWeight: FontWeight.bold,
-                    fontSize:
-                        kIsWeb ? getWidth(3, context) : getWidth(10, context)),
-                textAlign: TextAlign.left,
-              ),
-              Text(
-                "Swipe to remove..",
-                style: TextStyle(
-                    fontStyle: FontStyle.italic,
-                    color: Colors.grey,
-                    fontSize:
-                        kIsWeb ? getWidth(1, context) : getWidth(4, context)),
-                textAlign: TextAlign.left,
-              ),
+              Icon(Icons.favorite_border_rounded,
+                  size: 56, color: scheme.onSurfaceVariant),
+              const SizedBox(height: 16),
+              Text('No favorites yet',
+                  style: text.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text('Tap the heart on a dish to save it here.',
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
             ],
           ),
         ),
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: Visibility(
-              visible: isLoaded,
-              replacement: Center(
-                child: (meals.isEmpty
-                    ? const Text("There are no saved list!")
-                    : const CircularProgressIndicator()),
-              ),
-              child: SizedBox(
-                  width: double.infinity,
-                  height: MediaQuery.of(context).size.height - 300.0,
-                  child: listData()),
-            ))
-      ],
+      );
+    }
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      itemCount: meals.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) => _dismissible(index, scheme),
+    );
+  }
+
+  Widget _dismissible(int index, ColorScheme scheme) {
+    final meal = meals[index];
+    return Dismissible(
+      key: ValueKey(meal.strMeal ?? '$index'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: scheme.error,
+        ),
+        child: Icon(Icons.delete_outline_rounded, color: scheme.onError),
+      ),
+      onDismissed: (direction) {
+        LocalDataCubit.get(context)
+            .deleteSharedItem(AppConstants.favListNum, meal.strMeal ?? '');
+        setState(() => meals.remove(meal));
+        showToast('Removed from favourites', context);
+      },
+      child: FoodItemBuilder(foodModel: meal, index: index),
     );
   }
 
@@ -131,57 +175,5 @@ class _FavouritesPageState extends State<FavouritesPage> {
         child: AdWidget(ad: _bannerAd!),
       ),
     );
-  }
-
-  Widget listData() {
-    return ListView.builder(
-      padding: const EdgeInsets.all(25),
-      physics: const BouncingScrollPhysics(),
-      itemCount: meals.length,
-      itemBuilder: (context, index) => getDataList(index),
-    );
-  }
-
-  getDataList(index) {
-    if (index < meals.length) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: Dismissible(
-          background: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: AppColors.redColor.withOpacity(0.8),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(30.0),
-              child: Text(
-                "Delete",
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontWeight: FontWeight.bold, color: AppColors.white),
-              ),
-            ),
-          ),
-          onDismissed: (direction) {
-            if (direction == DismissDirection.endToStart) {
-              showToast("Deleted Successfully", context);
-              LocalDataCubit.get(context).deleteSharedItem(
-                  AppConstants.favListNum, meals[index].strMeal ?? "");
-              setState(() {
-                meals.remove(meals[index]);
-              });
-            }
-          },
-          direction: DismissDirection.endToStart,
-          key: Key(meals[index].strMeal ?? ''),
-          child: SizedBox(
-            width: getWidth(80, context),
-            child: FoodItemBuilder(foodModel: meals[index], index: index),
-          ),
-        ),
-      );
-    } else {
-      return Container();
-    }
   }
 }
