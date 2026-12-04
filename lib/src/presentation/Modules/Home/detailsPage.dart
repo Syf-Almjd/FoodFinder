@@ -13,38 +13,42 @@ class DetailsPage extends StatefulWidget {
 
   final int index;
 
-  const DetailsPage(this.meal, {super.key, required this.index});
+  /// Banner ads only run on Android and iOS; pass false to turn them off.
+  final bool showAds;
+
+  DetailsPage(this.meal,
+      {super.key, required this.index, bool? showAds})
+      : showAds = showAds ?? AdHelper.supported;
 
   @override
-  _DetailsPageState createState() => _DetailsPageState();
+  State<DetailsPage> createState() => _DetailsPageState();
 }
 
 class _DetailsPageState extends State<DetailsPage> {
-  var selectedCard = 'Food Country';
-  bool isLoaded = false;
   BannerAd? _bannerAd;
+  bool _isFavourite = false;
 
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb) {
-      getAd();
-    }
+    if (widget.showAds) getAd();
+    _loadFavourite();
   }
 
   @override
   void dispose() {
-    super.dispose();
     _bannerAd?.dispose();
+    super.dispose();
   }
 
-  getAd() {
+  void getAd() {
     BannerAd(
       adUnitId: AdHelper.bannerAdUnitId,
       request: const AdRequest(),
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          if (!mounted) return;
           setState(() {
             _bannerAd = ad as BannerAd;
           });
@@ -56,246 +60,207 @@ class _DetailsPageState extends State<DetailsPage> {
     ).load();
   }
 
+  Future<void> _loadFavourite() async {
+    final saved = await LocalDataCubit.get(context)
+        .getSharedDataList(AppConstants.favListNum);
+    if (!mounted) return;
+    setState(() => _isFavourite = saved.contains(widget.meal.strMeal));
+  }
+
+  Future<void> _toggleFavourite() async {
+    final cubit = LocalDataCubit.get(context);
+    final name = widget.meal.strMeal ?? '';
+    final nowFavourite = !_isFavourite;
+    setState(() => _isFavourite = nowFavourite);
+    if (nowFavourite) {
+      await cubit.saveSharedMap(AppConstants.favListNum, widget.meal.toJson());
+    } else {
+      await cubit.deleteSharedItem(AppConstants.favListNum, name);
+    }
+    if (!mounted) return;
+    showToast(nowFavourite ? 'Saved to favourites' : 'Removed from favourites',
+        context);
+  }
+
+  List<MapEntry<String, String>> get _ingredients {
+    final m = widget.meal;
+    final names = [
+      m.strIngredient1,
+      m.strIngredient2,
+      m.strIngredient3,
+      m.strIngredient4,
+      m.strIngredient5,
+      m.strIngredient6,
+    ];
+    final measures = [
+      m.strMeasure1,
+      m.strMeasure2,
+      m.strMeasure3,
+      m.strMeasure4,
+      m.strMeasure5,
+      m.strMeasure6,
+    ];
+    return [
+      for (var i = 0; i < names.length; i++)
+        if ((names[i] ?? '').trim().isNotEmpty)
+          MapEntry(names[i]!.trim(), (measures[i] ?? '').trim()),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final meal = widget.meal;
+    final youtube = meal.strYoutube ?? '';
+    final instructions = (meal.strInstructions ?? '').trim();
+    final ingredients = _ingredients;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).primaryColorLight,
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          icon: const Icon(Icons.arrow_back_ios),
-          color: Colors.white,
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0.0,
-        title: Text(widget.meal.strMeal ?? "Details",
-            style: const TextStyle(fontSize: 18.0, color: Colors.white)),
-        centerTitle: true,
-      ),
-      body: Stack(children: [
-        Container(
-            height: MediaQuery.of(context).size.height - 82.0,
-            width: MediaQuery.of(context).size.width,
-            color: Colors.transparent),
-        Positioned(
-            top: 75.0,
-            child: Container(
-                decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(45.0),
-                      topRight: Radius.circular(45.0),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 300,
+            backgroundColor: scheme.surface,
+            surfaceTintColor: Colors.transparent,
+            leading: Padding(
+              padding: const EdgeInsets.all(6),
+              child: IconButton.filledTonal(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: IconButton.filledTonal(
+                  tooltip:
+                      _isFavourite ? 'Remove from favourites' : 'Add to favourites',
+                  onPressed: _toggleFavourite,
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    transitionBuilder: (child, anim) =>
+                        ScaleTransition(scale: anim, child: child),
+                    child: Icon(
+                      _isFavourite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      key: ValueKey(_isFavourite),
+                      color: _isFavourite ? scheme.primary : null,
                     ),
-                    color: Theme.of(context).hoverColor),
-                height: MediaQuery.of(context).size.height - 100,
-                width: MediaQuery.of(context).size.width)),
-        Positioned(
-            top: 30.0,
-            left: (MediaQuery.of(context).size.width / 2) - 100.0,
-            child: Hero(
-                tag: widget.index,
-                child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(100),
-                      image: DecorationImage(
-                          image:
-                              NetworkImage(widget.meal.strMealThumb ?? "Photo"),
-                          fit: BoxFit.fill),
-                    ),
-                    height: 200.0,
-                    width: 200.0))),
-        Positioned(
-          top: 250.0,
-          left: 25.0,
-          right: 25.0,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.meal.strMeal ?? "strMeal",
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.titleMedium?.color,
-                      fontSize: 22.0,
-                      fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(widget.meal.strCategory ?? "strCategory",
-                      style:
-                          const TextStyle(fontSize: 20.0, color: Colors.grey)),
-                  Container(height: 25.0, color: Colors.grey, width: 1.0),
-                  InkWell(
-                    onTap: () {
-                      openUrl(widget.meal.strYoutube ?? "");
-                      showToast("Click the back Button to go back", context);
-                    },
-                    child: Container(
-                      width: 125.0,
-                      height: 40.0,
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(17.0),
-                          color: const Color(0xFF39BF21)),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: <Widget>[
-                          const Text("Cook It!",
-                              style: TextStyle(
-                                  color: Colors.white, fontSize: 15.0)),
-                          Container(
-                            height: 25.0,
-                            width: 25.0,
-                            decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(7.0),
-                                color: Colors.white),
-                            child: const Center(
-                              child: Icon(
-                                Icons.fastfood_outlined,
-                                color: Color(0xFF39BF21),
-                                size: 20.0,
-                              ),
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 30.0),
-              const Text(
-                "See More Info",
-                style: TextStyle(color: Colors.blueGrey, fontSize: 16),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              SizedBox(
-                height: 120,
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  scrollDirection: Axis.horizontal,
-                  children: <Widget>[
-                    _buildInfoCard(
-                        'Food Country', widget.meal.strArea ?? "Area", ""),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard('Food Includes 1',
-                        widget.meal.strIngredient1 ?? "1", ''),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard(
-                        'Ingredient 2', widget.meal.strIngredient2 ?? "2", ''),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard(
-                        'Ingredient 3', widget.meal.strIngredient3 ?? "3", ''),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard(
-                        'Ingredient 4', widget.meal.strIngredient4 ?? "4", ''),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard(
-                        'Ingredient 5', widget.meal.strIngredient5 ?? "5", ''),
-                    const SizedBox(width: 10.0),
-                    _buildInfoCard(
-                        'Ingredient 6', widget.meal.strIngredient6 ?? "6", ''),
-                    const SizedBox(width: 10.0),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20.0),
-              if (_bannerAd != null && !kIsWeb) adWidget(),
-              const SizedBox(height: 20.0),
-              SizedBox(
-                height: getHeight(5, context),
-                width: getWidth(90, context),
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20.0)),
-                  ),
-                  onPressed: () async {
-                    showToast("Item have been added!", context);
-                    await LocalDataCubit.get(context).saveSharedMap(
-                        AppConstants.favListNum, widget.meal.toJson());
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.favorite_border),
-                      getCube(1, context),
-                      const Text(
-                        "Add to Favourite",
-                        style: TextStyle(color: Colors.green),
-                      ),
-                    ],
                   ),
                 ),
               ),
             ],
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _buildInfoCard(String cardTitle, String info, String unit) {
-    return InkWell(
-        onTap: () {
-          selectCard(cardTitle);
-        },
-        child: AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeIn,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10.0),
-              color: cardTitle == selectedCard
-                  ? const Color(0xFF39BF21)
-                  : Theme.of(context).unselectedWidgetColor.withOpacity(0.05),
-              border: Border.all(
-                  color: cardTitle == selectedCard
-                      ? Colors.transparent
-                      : Colors.grey.withOpacity(0.3),
-                  style: BorderStyle.solid,
-                  width: 0.75),
-            ),
-            height: 130.0,
-            width: 130.0,
-            child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0, left: 15.0),
-                    child: Text(cardTitle,
-                        style: TextStyle(
-                          fontSize: 12.0,
-                          color: cardTitle == selectedCard
-                              ? Colors.white
-                              : Colors.grey.withOpacity(0.7),
-                        )),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 15.0, bottom: 8.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(info,
-                            style: TextStyle(
-                                fontSize: 14.0,
-                                color: cardTitle == selectedCard
-                                    ? Colors.white
-                                    : Colors.blueGrey,
-                                fontWeight: FontWeight.bold)),
-                        Text(unit,
-                            style: TextStyle(
-                              fontSize: 12.0,
-                              color: cardTitle == selectedCard
-                                  ? Colors.white
-                                  : Colors.blueGrey,
-                            ))
-                      ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Hero(
+                tag: widget.index,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(28)),
+                  child: Image.network(
+                    meal.strMealThumb ?? '',
+                    fit: BoxFit.cover,
+                    frameBuilder: (_, child, frame, sync) => sync
+                        ? child
+                        : Stack(fit: StackFit.expand, children: [
+                            ColoredBox(color: scheme.surfaceContainerHighest),
+                            AnimatedOpacity(
+                              opacity: frame == null ? 0 : 1,
+                              duration: const Duration(milliseconds: 250),
+                              child: child,
+                            ),
+                          ]),
+                    errorBuilder: (_, __, ___) => ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: Icon(Icons.restaurant_rounded,
+                          size: 64, color: scheme.onSurfaceVariant),
                     ),
-                  )
-                ])));
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            sliver: SliverList.list(children: [
+              Text(meal.strMeal ?? 'Food',
+                  style:
+                      text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if ((meal.strCategory ?? '').isNotEmpty)
+                    _Pill(label: meal.strCategory!, accent: true),
+                  if ((meal.strArea ?? '').isNotEmpty)
+                    _Pill(label: meal.strArea!),
+                ],
+              ),
+              if (youtube.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => openUrl(youtube),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Watch how to cook it'),
+                  ),
+                ),
+              ],
+              if (ingredients.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                Text('Ingredients',
+                    style: text.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Card(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < ingredients.length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                              height: 1,
+                              indent: 16,
+                              endIndent: 16,
+                              color: scheme.outlineVariant),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(ingredients[i].key)),
+                              Text(ingredients[i].value,
+                                  style: TextStyle(
+                                      color: scheme.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              if (instructions.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                Text('Instructions',
+                    style: text.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Text(instructions,
+                    style: text.bodyMedium?.copyWith(height: 1.5)),
+              ],
+              if (_bannerAd != null && widget.showAds) ...[
+                const SizedBox(height: 24),
+                adWidget(),
+              ],
+            ]),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget adWidget() {
@@ -308,10 +273,32 @@ class _DetailsPageState extends State<DetailsPage> {
       ),
     );
   }
+}
 
-  selectCard(cardTitle) {
-    setState(() {
-      selectedCard = cardTitle;
-    });
+class _Pill extends StatelessWidget {
+  final String label;
+  final bool accent;
+
+  const _Pill({required this.label, this.accent = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent
+            ? scheme.primary.withValues(alpha: 0.14)
+            : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: accent ? scheme.primary : scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+      ),
+    );
   }
 }
