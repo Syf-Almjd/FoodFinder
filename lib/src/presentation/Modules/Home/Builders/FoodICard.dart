@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
 import 'package:foodfinder/src/domain/models/FoodModel.dart';
-import 'package:foodfinder/src/presentation/Shared/Components.dart';
 
 import '../detailsPage.dart';
 
@@ -12,66 +10,101 @@ class FoodItemBuilder extends StatelessWidget {
   const FoodItemBuilder(
       {super.key, required this.foodModel, required this.index});
 
+  void _open(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (context) => DetailsPage(
+              foodModel,
+              index: index,
+            )));
+  }
+
+  // Neutral tile while the photo loads; the photo fades in over it.
+  static Widget _photoFrame(
+      ColorScheme scheme, Widget child, int? frame, bool sync) {
+    if (sync) return child;
+    return Stack(fit: StackFit.expand, children: [
+      ColoredBox(color: scheme.surfaceContainerHighest),
+      AnimatedOpacity(
+        opacity: frame == null ? 0 : 1,
+        duration: const Duration(milliseconds: 250),
+        child: child,
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-        onTap: () {
-          Navigator.of(context).push(MaterialPageRoute(
-              builder: (context) => DetailsPage(
-                    foodModel,
-                    index: index,
-                  )));
-        },
-        child: AnimatedContainer(
-          duration: const Duration(seconds: 1),
-          decoration: BoxDecoration(
-              border: Border.all(color: AppColors.secondaryColor),
-              color: Colors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20)),
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final category = foodModel.strCategory;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(context),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Row(children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Hero(
-                    tag: index,
-                    child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(100),
-                          image: DecorationImage(
-                              image: NetworkImage(foodModel.strMealThumb ?? ""),
-                              fit: BoxFit.fill),
-                        ),
-                        height: 65.0,
-                        width: 65.0),
+              Hero(
+                tag: index,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    height: 72,
+                    width: 72,
+                    child: Image.network(
+                      foodModel.strMealThumb ?? '',
+                      fit: BoxFit.cover,
+                      cacheWidth: 216,
+                      frameBuilder: (_, child, frame, sync) =>
+                          _photoFrame(scheme, child, frame, sync),
+                      errorBuilder: (_, __, ___) => ColoredBox(
+                        color: scheme.surfaceContainerHighest,
+                        child: Icon(Icons.restaurant_rounded,
+                            color: scheme.onSurfaceVariant),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 20.0),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(
-                    child: Text(foodModel.strMeal ?? "Food Name",
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  getCube(1, context),
-                  FittedBox(
-                    child: Text(foodModel.strCategory ?? "Food Category",
-                        style: const TextStyle(color: Colors.grey)),
-                  )
-                ])
-              ]),
-              IconButton(
-                  icon: const Icon(Icons.read_more_sharp),
-                  color: Colors.green,
-                  onPressed: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                        builder: (context) => DetailsPage(
-                              foodModel,
-                              index: index,
-                            )));
-                  })
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      foodModel.strMeal ?? 'Food Name',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    if (category != null && category.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          category,
+                          style: text.labelMedium?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
             ],
           ),
-        ));
+        ),
+      ),
+    );
   }
 }

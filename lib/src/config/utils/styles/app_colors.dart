@@ -9,8 +9,11 @@ abstract class AppColors {
   static Color lowPriority = const Color(0xff80b079);
   static Color lowLightPriority = const Color(0xfff6f6f6);
 
-  static Color primaryColor = const Color(0xF461DF25); //0xff4e4edd
-  static Color secondaryColor = const Color(0x5654ff29);
+  /// The single brand accent used across the app.
+  static const Color brand = Color(0xFF2E9E4F);
+
+  static Color primaryColor = brand;
+  static Color secondaryColor = const Color(0x592E9E4F);
   static Color darkColor = const Color(0xf4284f15);
   static Color scaffoldColor = const Color(0xf461df25);
   static Color appBarColor = const Color(0xf467e12f);

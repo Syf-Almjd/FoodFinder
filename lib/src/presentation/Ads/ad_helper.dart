@@ -1,6 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 class AdHelper {
+  /// Banner ads run on Android and iOS only.
+  static bool get supported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   static String get bannerAdUnitId {
     if (Platform.isAndroid) {
       return 'ca-app-pub-6033282707506116/4459456894';
