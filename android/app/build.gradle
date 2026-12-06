@@ -32,6 +32,16 @@ android {
         // Version code and name come from pubspec.yaml (version: name+code).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders += [appLabel: "FoodFinder"]
+    }
+
+    buildTypes {
+        debug {
+            // Side-by-side test installs: the debug APK gets its own package id
+            // and label so it can sit next to the Play version on a device.
+            applicationIdSuffix = ".test"
+            manifestPlaceholders += [appLabel: "FoodFinder TEST"]
+        }
     }
 
     if (hasReleaseKey) {
