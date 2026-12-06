@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:foodfinder/src/config/utils/styles/app_colors.dart';
+
+import '../../../config/utils/managers/app_assets.dart';
 import 'package:foodfinder/src/presentation/Modules/Favourite/FavouritesPage.dart';
 
 import '../../../data/Remote/RemoteHttpRequest.dart';
@@ -135,6 +137,21 @@ class _HomeState extends State<HomePage> {
                         onPressed: _clear,
                       ),
                 hintText: 'Search dishes',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: SizedBox(
+              height: 56,
+              width: double.infinity,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemBuilder: (context, index) => Image.asset(
+                  AppAssets.assetsHomeAnimation,
+                  width: 1120,
+                  height: 56,
+                ),
               ),
             ),
           ),
