@@ -1,0 +1,76 @@
+plugins {
+    id "com.android.application"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+// Release signing: reads android/key.properties (never committed). Without it,
+// release builds stay unsigned on purpose, so a debug-signed bundle can never be
+// uploaded by mistake.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+def hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    namespace = "com.mjd.foodfinder"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        multiDexEnabled = true
+        applicationId = "com.mjd.foodfinder"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        // Version code and name come from pubspec.yaml (version: name+code).
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        manifestPlaceholders += [appLabel: "FoodFinder"]
+    }
+
+    buildTypes {
+        debug {
+            // Side-by-side test installs: the debug APK gets its own package id
+            // and label so it can sit next to the Play version on a device.
+            applicationIdSuffix = ".test"
+            manifestPlaceholders += [appLabel: "FoodFinder TEST"]
+        }
+    }
+
+    if (hasReleaseKey) {
+        signingConfigs {
+            release {
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+flutter {
+    source = "../.."
+}
+
+dependencies {
+    implementation "androidx.multidex:multidex:2.0.1"
+}
