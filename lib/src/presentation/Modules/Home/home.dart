@@ -145,7 +145,14 @@ class _HomeState extends State<HomePage> {
             child: SizedBox(
               height: 56,
               width: double.infinity,
-              child: Image.asset(AppAssets.assetsHomeAnimation),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemBuilder: (context, index) => Image.asset(
+                  AppAssets.assetsHomeAnimation,
+                  width: 1120,
+                  height: 56,
+                ),
+              ),
             ),
           ),
           Expanded(child: _body(scheme)),
