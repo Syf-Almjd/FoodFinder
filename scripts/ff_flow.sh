@@ -5,9 +5,10 @@ snap(){ sleep 3; adb exec-out screencap -p > "shots/flow_$1.png"; adb shell uiau
 adb logcat -c
 adb shell am force-stop $P
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 14; snap 1_home
+for i in $(seq 1 18); do sleep 5; adb shell uiautomator dump /sdcard/u_ready.xml >/dev/null 2>&1; adb shell cat /sdcard/u_ready.xml 2>/dev/null | grep -q 'Search dishes' && break; done
+snap 1_home
 adb shell input tap 160 173; sleep 1; adb shell input text "pan"; sleep 1; adb shell input keyevent 66; snap 2_search
-adb shell input tap 140 313; snap 3_details  # +68px for the gif strip below the search bar
+adb shell input tap 140 290; snap 3_details  # ~44px strip shift under the search bar
 sleep 8
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
 XY=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'Add to Favourite' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | python3 -c "import re,sys;m=re.findall(r'\d+',sys.stdin.read());print((int(m[0])+int(m[2]))//2,(int(m[1])+int(m[3]))//2) if len(m)==4 else print('')")
