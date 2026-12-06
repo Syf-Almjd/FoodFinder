@@ -122,6 +122,14 @@ class _HomeState extends State<HomePage> {
         children: [
           _header(context),
           Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Image.asset(
+              AppAssets.assetsHomeAnimation,
+              width: double.infinity,
+              fit: BoxFit.fitWidth,
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
             child: TextField(
               controller: _controller,
@@ -137,22 +145,6 @@ class _HomeState extends State<HomePage> {
                         onPressed: _clear,
                       ),
                 hintText: 'Search dishes',
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: SizedBox(
-              height: 36,
-              width: double.infinity,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemBuilder: (context, index) => Image.asset(
-                  AppAssets.assetsHomeAnimation,
-                  width: 320,
-                  height: 36,
-                  fit: BoxFit.fill,
-                ),
               ),
             ),
           ),
