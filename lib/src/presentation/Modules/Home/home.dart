@@ -142,23 +142,18 @@ class _HomeState extends State<HomePage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final stripHeight = MediaQuery.of(context).size.height * 0.05;
-                return SizedBox(
-                  height: stripHeight,
-                  width: double.infinity,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemBuilder: (context, index) => Image.asset(
-                      AppAssets.assetsHomeAnimation,
-                      width: constraints.maxWidth,
-                      height: stripHeight,
-                      fit: BoxFit.fill,
-                    ),
-                  ),
-                );
-              },
+            child: SizedBox(
+              height: 36,
+              width: double.infinity,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemBuilder: (context, index) => Image.asset(
+                  AppAssets.assetsHomeAnimation,
+                  width: 320,
+                  height: 36,
+                  fit: BoxFit.fill,
+                ),
+              ),
             ),
           ),
           Expanded(child: _body(scheme)),
